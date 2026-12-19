@@ -36,22 +36,36 @@ deploy/netlify/
   README.md
 ```
 
-## Redeploy (no Git needed, free)
+## Deploy from GitHub (LINKED — automatic)
 
-1. `Compress-Archive -Path deploy\netlify\* -DestinationPath deploy\svpe-ep-site.zip -Force`
+Netlify project `svpe-ep` is linked to `svpessentials/svpe-endpoint-suite`
+(branch `main`, base directory empty, build command empty, publish `.`,
+functions `netlify/functions`). Auto publishing is on: every push to `main`
+triggers a production deploy of ep.svpessentials.in.
+
+```powershell
+cd "D:\SVPE_AV C\SVPE_AV\deploy\website"   # git mirror of this folder
+git add -A
+git commit -m "site: <change>"
+git push origin main
+```
+
+Edit `deploy/netlify/` and mirror it to `deploy/website/` before pushing
+(`deploy/website` is the GitHub working copy).
+
+## Manual zip deploy (fallback, no Git needed)
+
+1. `tar -a -c -f deploy\svpe-ep-site.zip -C deploy\netlify *`
    (contents must be at the zip root, not inside a `netlify\` folder).
-2. Netlify project `svpe-ep` -> **Deploys** -> drag the zip onto the drop area
-   (or Project overview -> "Drop a folder, .zip, or HTML file").
+2. Netlify project `svpe-ep` -> **Deploys** -> drag the zip onto the drop area.
 3. Keep `netlify.toml` **UTF-8 without BOM** — a BOM makes Netlify fail with
    `Invalid TOML document: only letter, numbers, dashes and underscores are allowed in keys`.
 
-Manual (zip) deploys support functions: the deploy log shows
-`Custom functions path detected ... 'netlify/functions'`, `2 functions deployed`.
+## Isolation from the main website
 
-## Deploy from GitHub (optional)
-
-Import `svpessentials/svpe-endpoint-suite` in Netlify: build command *(none)*,
-publish directory `.` (the repo mirrors this folder).
+Project `svpe` (svpessentials.in business site) is a separate Netlify project
+and was not modified. Only `svpe-ep` (ep.svpessentials.in) is linked to
+`svpe-endpoint-suite`.
 
 ## DNS / domain
 
