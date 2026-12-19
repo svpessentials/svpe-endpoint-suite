@@ -1,55 +1,91 @@
-﻿# SVPE Endpoint Suite — website
+# SVPE Endpoint Suite — ep.svpessentials.in (Netlify live)
 
-Static marketing site for **SVPE Endpoint Suite** (SVPE Essentials).
+Deployable source of **ep.svpessentials.in**: the SVPE Endpoint Suite marketing
+website plus the SVPE Endpoint cloud API (YARA rules feed + telemetry).
 
-## Live
+**Live**
 
-- GitHub repo: <https://github.com/svpessentials/svpe-endpoint-suite>
+- Production URL: `https://ep.svpessentials.in`
+- Netlify URL: `https://svpe-ep.netlify.app`
+- Netlify project: `svpe-ep` (team `SVPE` / `svpessentials`)
+- GitHub mirror: <https://github.com/svpessentials/svpe-endpoint-suite>
 - GitHub Pages: <https://svpessentials.github.io/svpe-endpoint-suite/>
-- Intended production URL: `https://suite.svpessentials.in` (or `endpoint.svpessentials.in`)
 
-## Files
+**Endpoints (verified 2026-12-09)**
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/health` | `{"ok":true,"service":"SVPE Endpoint API",...}` |
+| GET | `/api/rules.yar` | YARA feed (`application/octet-stream`) |
+| GET | `/api/telemetry` | `{"ok":true,"service":"SVPE Telemetry API",...}` |
+| POST | `/api/telemetry` | `{"ok":true,"received":true,...}` |
+
+The main website (`https://svpessentials.in`, project `svpe`) is unchanged.
+
+## Layout
 
 ```
-index.html      landing page (hero, platform, capabilities, management, security, CTA)
-styles.css      theme + responsive layout
-app.js          mobile menu + footer year
-netlify.toml    static publish config (publish = ".")
+deploy/netlify/
+  index.html                     SVPE Endpoint Suite landing page
+  styles.css                     theme + responsive layout
+  app.js                         mobile menu + footer year
+  netlify.toml                   publish=., functions=netlify/functions, redirects, headers
+  api/rules.yar                  static YARA feed (served at /api/rules.yar)
+  netlify/functions/health.js    /api/health  (via redirect)
+  netlify/functions/telemetry.js /api/telemetry (via redirect)
+  README.md
 ```
 
-No build step. Publish directory is the repo root.
+## Redeploy (no Git needed, free)
 
-## Deploy on Netlify (custom domain on svpessentials.in)
+1. `Compress-Archive -Path deploy\netlify\* -DestinationPath deploy\svpe-ep-site.zip -Force`
+   (contents must be at the zip root, not inside a `netlify\` folder).
+2. Netlify project `svpe-ep` -> **Deploys** -> drag the zip onto the drop area
+   (or Project overview -> "Drop a folder, .zip, or HTML file").
+3. Keep `netlify.toml` **UTF-8 without BOM** — a BOM makes Netlify fail with
+   `Invalid TOML document: only letter, numbers, dashes and underscores are allowed in keys`.
 
-1. Netlify → **Add new site** → **Import an existing project** → **GitHub**.
-2. Pick `svpessentials/svpe-endpoint-suite`.
-3. Build command: *(none)* — Publish directory: `.`
-4. Deploy, then **Domain settings** → **Add a domain** → `suite.svpessentials.in`.
-   DNS for `svpessentials.in` is already on Netlify DNS, so the record is created automatically.
-5. Optional: enable HTTPS (Netlify provisions the certificate for free).
+Manual (zip) deploys support functions: the deploy log shows
+`Custom functions path detected ... 'netlify/functions'`, `2 functions deployed`.
 
-## Update the site
+## Deploy from GitHub (optional)
 
-```powershell
-cd "D:\SVPE_AV C\SVPE_AV\deploy\website"
-git add -A
-git commit -m "site: <what changed>"
-git push
+Import `svpessentials/svpe-endpoint-suite` in Netlify: build command *(none)*,
+publish directory `.` (the repo mirrors this folder).
+
+## DNS / domain
+
+DNS for `svpessentials.in` is managed by **Netlify DNS** (zone in team `svpessentials`,
+nameservers `dns1-4.p03.nsone.net`). GoDaddy only holds the registration.
+
+- `svpessentials.in`, `www` -> project `svpe` (main site)
+- `ep.svpessentials.in` -> project `svpe-ep` (this site + API), record type `NETLIFY`
+
+When a subdomain is added to a project in the same team/zone, Netlify creates the
+record automatically ("Good news! svpessentials.in is already on Netlify DNS").
+No manual CNAME is required.
+
+## AV configuration
+
+Defaults in the app already point here:
+
+- `SVPE_AV/SVPE_AV.cpp` -> `ep.svpessentials.in/api/rules.yar`, `.../api/telemetry`
+- `SVPE_Client/SVPE_Client.cpp` -> `CLT_RULES_URL = https://ep.svpessentials.in/api/rules.yar`
+- `SVPE_AV/SVPE_ServerEngine.h` -> `RULES_URL = https://ep.svpessentials.in/api/rules.yar`
+
+Override at runtime in `svpe_controlplane.ini`:
+
+```ini
+[Cloud]
+RulesUrl=https://ep.svpessentials.in/api/rules.yar
+TelemetryUrl=https://ep.svpessentials.in/api/telemetry
 ```
 
-Netlify redeploys automatically once the GitHub repo is connected; GitHub Pages
-redeploys on every push to `main` too.
+If the call fails, the AV falls back to the cached local `rules.yar`, so scanning
+never depends on the network.
 
-## Local preview
+## Notes
 
-Open `index.html` directly, or:
-
-```powershell
-python -m http.server 8080
-```
-
-## Before going public
-
-- Confirm the contact address in `index.html` (`contact@svpessentials.in`).
-- Add real screenshots/product tour if available.
-- Keep the kernel pre-execution disclaimer accurate (lab/test-signed only today).
+- The telemetry function acknowledges and logs only; no database. Add Netlify Blobs
+  or Supabase (free tier) later if you want dashboards.
+- Do not commit or share Netlify passwords. Use the dashboard or an invite.

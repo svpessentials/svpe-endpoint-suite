@@ -1,4 +1,4 @@
-﻿document.getElementById('year').textContent = new Date().getFullYear();
+document.getElementById('year').textContent = new Date().getFullYear();
 const toggle = document.querySelector('.menu-toggle');
 const links = document.querySelector('.nav-links');
 if (toggle && links) {

@@ -1,5 +1,23 @@
-﻿[build]
+[build]
   publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/telemetry"
+  to = "/.netlify/functions/telemetry"
+  status = 200
+
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Headers = "Content-Type, Authorization, X-SVPE-Key"
+    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
 
 [[headers]]
   for = "/*"
